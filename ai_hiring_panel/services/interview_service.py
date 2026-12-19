@@ -72,6 +72,7 @@ def start_session(db: Session, session_id: int) -> str:
         raise ValueError(f"Session {session_id} not found.")
 
     candidate = session.candidate
+    # Pass full resume text as summary so agents have maximum context
     analysis = {
         "name": candidate.name,
         "email": candidate.email,
@@ -79,7 +80,7 @@ def start_session(db: Session, session_id: int) -> str:
         "experience_years": candidate.experience_years,
         "skills": candidate.skills,
         "education": "",
-        "summary": candidate.resume_text[:600] if candidate.resume_text else "",
+        "summary": candidate.resume_text[:1500] if candidate.resume_text else "",
     }
 
     AgentClass = AGENT_MAP[session.agent_type]
