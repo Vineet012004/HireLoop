@@ -78,7 +78,9 @@ def analyze_resume(resume_text: str) -> dict:
     try:
         data = json.loads(cleaned)
     except json.JSONDecodeError:
+        # Return raw response in summary so we can debug
         data = _fallback(resume_text)
+        data["summary"] = f"[PARSE ERROR] Raw LLM response: {cleaned[:500]}"
 
     # Normalise types
     data["experience_years"] = float(data.get("experience_years") or 0)
