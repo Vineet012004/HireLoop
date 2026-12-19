@@ -167,17 +167,64 @@ if st.session_state.page == "upload":
         if st.session_state.analysis:
             a = st.session_state.analysis
             st.subheader("📋 Extracted Candidate Profile")
-            st.markdown(f"**Name:** {a.get('name', '—')}")
-            st.markdown(f"**Email:** {a.get('email', '—')}")
-            st.markdown(f"**Target Role:** {a.get('job_role', '—')}")
-            st.markdown(f"**Experience:** {a.get('experience_years', 0)} years")
-            st.markdown(f"**Education:** {a.get('education', '—')}")
-            st.markdown(f"**Summary:** {a.get('summary', '—')}")
 
-            if a.get("skills"):
-                st.markdown("**Skills:**")
-                skills_text = "  ".join([f"`{s}`" for s in a["skills"]])
-                st.markdown(skills_text)
+            st.markdown(f"**👤 Name:** {a.get('name', '—')}")
+            st.markdown(f"**📧 Email:** {a.get('email', '—')}")
+            if a.get('phone'):
+                st.markdown(f"**📞 Phone:** {a.get('phone')}")
+            if a.get('location'):
+                st.markdown(f"**📍 Location:** {a.get('location')}")
+            if a.get('linkedin'):
+                st.markdown(f"**🔗 LinkedIn:** {a.get('linkedin')}")
+            if a.get('github'):
+                st.markdown(f"**🐙 GitHub:** {a.get('github')}")
+            st.markdown(f"**🎯 Target Role:** {a.get('job_role', '—')}")
+            st.markdown(f"**🕐 Experience:** {a.get('experience_years', 0)} years")
+
+            # Education
+            edu_list = a.get('education', [])
+            if edu_list:
+                st.markdown("**🎓 Education:**")
+                for e in edu_list:
+                    grade = f" | {e.get('grade')}" if e.get('grade') else ""
+                    st.markdown(f"- {e.get('degree', '—')} — {e.get('institution', '—')} ({e.get('year', '—')}){grade}")
+
+            # Skills
+            skills = a.get('skills', {})
+            if isinstance(skills, dict):
+                st.markdown("**🛠️ Skills:**")
+                for category, items in skills.items():
+                    if items:
+                        st.markdown(f"*{category.title()}:* " + "  ".join([f"`{s}`" for s in items]))
+            elif isinstance(skills, list) and skills:
+                st.markdown("**🛠️ Skills:** " + "  ".join([f"`{s}`" for s in skills]))
+
+            # Projects
+            projects = a.get('projects', [])
+            if projects:
+                st.markdown("**🚀 Projects:**")
+                for p in projects:
+                    tech = ", ".join(p.get('tech_stack', []))
+                    st.markdown(f"- **{p.get('name', '—')}** — {p.get('description', '')} `{tech}`")
+
+            # Experience
+            exp_list = a.get('experience', [])
+            if exp_list:
+                st.markdown("**💼 Experience:**")
+                for ex in exp_list:
+                    st.markdown(f"- **{ex.get('role', '—')}** at {ex.get('company', '—')} ({ex.get('duration', '—')})")
+
+            # Achievements & Certifications
+            if a.get('achievements'):
+                st.markdown("**🏆 Achievements:**")
+                for ach in a['achievements']:
+                    st.markdown(f"- {ach}")
+            if a.get('certifications'):
+                st.markdown("**📜 Certifications:**")
+                for cert in a['certifications']:
+                    st.markdown(f"- {cert}")
+
+            st.markdown(f"**📝 Summary:** {a.get('summary', '—')}")
 
     if st.session_state.candidate_id:
         st.markdown("---")

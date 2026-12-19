@@ -32,7 +32,7 @@ def create_candidate(db: Session, analysis: dict, resume_text: str, filename: st
         email=analysis.get("email", ""),
         resume_text=resume_text,
         resume_filename=filename,
-        skills=analysis.get("skills", []),
+        skills=analysis.get("skills_flat", analysis.get("skills", [])),
         experience_years=analysis.get("experience_years", 0.0),
         job_role=analysis.get("job_role", ""),
     )
@@ -79,7 +79,7 @@ def start_session(db: Session, session_id: int) -> str:
         "experience_years": candidate.experience_years,
         "skills": candidate.skills,
         "education": "",
-        "summary": candidate.resume_text[:400] if candidate.resume_text else "",
+        "summary": candidate.resume_text[:600] if candidate.resume_text else "",
     }
 
     AgentClass = AGENT_MAP[session.agent_type]
