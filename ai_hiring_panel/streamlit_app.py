@@ -6,6 +6,7 @@ Talks to the FastAPI backend at API_BASE_URL.
 import os
 import streamlit as st
 import requests
+from streamlit.components.v1 import html as st_html
 
 # Read backend URL from Streamlit secrets (cloud) or env var (local)
 try:
@@ -227,6 +228,113 @@ elif st.session_state.page == "interview":
                     st.markdown(msg["content"])
 
     if not st.session_state.interview_done:
+        # ---- Voice input component (Web Speech API — free, browser-native) ----
+        VOICE_HTML = """
+        <div style="margin-bottom:10px;">
+            <button id="voiceBtn" onclick="toggleRecording()" style="
+                background:#e74c3c; color:white; border:none; border-radius:8px;
+                padding:10px 20px; font-size:15px; cursor:pointer; width:100%;">
+                🎙️ Hold to Speak
+            </button>
+            <p id="status" style="color:#aaa; font-size:13px; margin-top:6px;">Click the button and speak your answer.</p>
+            <input id="transcriptBox" type="text" readonly style="
+                width:100%; padding:8px; border-radius:6px; border:1px solid #555;
+                background:#1e1e1e; color:white; font-size:14px; margin-top:6px;" placeholder="Transcribed text will appear here..." />
+            <button onclick="sendTranscript()" style="
+                background:#27ae60; color:white; border:none; border-radius:8px;
+                padding:8px 20px; font-size:14px; cursor:pointer; margin-top:8px; width:100%;">
+                ✅ Submit Answer
+            </button>
+        </div>
+
+        <script>
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition;
+        let isRecording = false;
+
+        if (!SpeechRecognition) {
+            document.getElementById("status").innerText = "❌ Voice not supported. Use Chrome.";
+            document.getElementById("voiceBtn").disabled = true;
+        } else {
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = "en-US";
+
+            recognition.onresult = function(event) {
+                let transcript = "";
+                for (let i = 0; i < event.results.length; i++) {
+                    transcript += event.results[i][0].transcript;
+                }
+                document.getElementById("transcriptBox").value = transcript;
+            };
+
+            recognition.onend = function() {
+                isRecording = false;
+                document.getElementById("voiceBtn").innerText = "🎙️ Hold to Speak";
+                document.getElementById("voiceBtn").style.background = "#e74c3c";
+                document.getElementById("status").innerText = "Recording stopped. Click Submit or speak again.";
+            };
+
+            recognition.onerror = function(e) {
+                document.getElementById("status").innerText = "Error: " + e.error;
+            };
+        }
+
+        function toggleRecording() {
+            if (!isRecording) {
+                recognition.start();
+                isRecording = true;
+                document.getElementById("voiceBtn").innerText = "⏹️ Stop Recording";
+                document.getElementById("voiceBtn").style.background = "#c0392b";
+                document.getElementById("status").innerText = "🔴 Listening...";
+                document.getElementById("transcriptBox").value = "";
+            } else {
+                recognition.stop();
+            }
+        }
+
+        function sendTranscript() {
+            const text = document.getElementById("transcriptBox").value.trim();
+            if (text) {
+                window.parent.postMessage({type: "voice_answer", text: text}, "*");
+                document.getElementById("transcriptBox").value = "";
+                document.getElementById("status").innerText = "✅ Answer submitted!";
+            } else {
+                document.getElementById("status").innerText = "⚠️ Nothing recorded yet.";
+            }
+        }
+        </script>
+
+        <script>
+        window.addEventListener("message", function(e) {
+            if (e.data && e.data.type === "voice_answer") {
+                const streamlitInput = window.parent.document.querySelector('[data-testid="stChatInput"] textarea');
+                if (streamlitInput) {
+                    const nativeInputValueSetter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
+                    nativeInputValueSetter.call(streamlitInput, e.data.text);
+                    streamlitInput.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            }
+        });
+        </script>
+        """
+
+        with st.expander("🎙️ Use Voice Input", expanded=False):
+            st_html(VOICE_HTML, height=220)
+            voice_text = st.text_input("Or paste transcribed text here:", key="voice_paste", placeholder="Transcribed answer appears here after speaking...")
+            if st.button("Submit Voice Answer", key="voice_submit") and voice_text.strip():
+                answer = voice_text.strip()
+                st.session_state.chat_history.append({"role": "candidate", "content": answer})
+                with st.spinner("Agent is thinking..."):
+                    result = api_post(
+                        f"/sessions/{st.session_state.session_id}/answer",
+                        json={"answer": answer},
+                    )
+                st.session_state.chat_history.append({"role": "agent", "content": result["message"]})
+                st.rerun()
+
+        st.markdown("**Or type your answer:**")
         answer = st.chat_input("Type your answer here...")
         if answer:
             st.session_state.chat_history.append({"role": "candidate", "content": answer})
